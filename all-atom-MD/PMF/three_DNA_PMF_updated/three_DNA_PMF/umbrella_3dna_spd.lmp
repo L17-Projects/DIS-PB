@@ -1,0 +1,157 @@
+# ============================================================
+# 3-DNA umbrella sampling
+#
+# CVs supplied by external colvars file:
+#   r12
+#   r13
+#   theta213
+#
+# All umbrella windows use the same fixed box obtained from
+# the preceding NPTxy equilibration.
+# ============================================================
+
+units real
+atom_style full
+boundary p p p
+
+
+# ============================================================
+# FORCE FIELD
+# ============================================================
+
+kspace_style pppm 1.0e-4
+special_bonds amber
+
+neighbor 2.0 bin
+neigh_modify delay 0 every 1 check yes
+
+
+# ============================================================
+# READ PARENT RESTART
+#
+# Supplied from SLURM using:
+#   -var rst ...
+# ============================================================
+
+read_restart ${rst}
+
+
+# ============================================================
+# PARAMETERS / GROUPS
+# ============================================================
+
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc
+include group.inc
+
+
+# ============================================================
+# RESET
+# ============================================================
+
+reset_atoms image dna
+
+reset_timestep 0
+timestep 1.0
+
+
+# ============================================================
+# ACTUAL DNA MOLECULE IDs
+# ============================================================
+
+group dna1 molecule 13500
+group dna2 molecule 13501
+group dna3 molecule 13502
+
+group dna_all union dna1 dna2 dna3
+
+
+# ============================================================
+# WATER SHAKE
+# ============================================================
+
+fix shak H2O shake 1.0e-4 200 1000 b 70 a 122
+
+
+# ============================================================
+# REMOVE OVERALL DRIFT
+# ============================================================
+
+fix mom all momentum 100 linear 1 1 1
+
+
+# ============================================================
+# THERMO OUTPUT
+# ============================================================
+
+thermo 1000
+
+thermo_style custom step temp etotal pe &
+    ebond eangle edihed eimp &
+    evdwl ecoul elong &
+    press density lx ly lz
+
+
+# ============================================================
+# COLVARS UMBRELLA
+#
+# Each supplied colvars file contains:
+#
+# r12      = DNA1-DNA2 COM distance
+# r13      = DNA1-DNA3 COM distance
+# theta213 = DNA2-DNA1-DNA3 geometric angle
+#
+# and the three harmonic restraints.
+# ============================================================
+
+fix cv all colvars ${cvfile}
+
+
+# ============================================================
+# THERMOSTAT
+#
+# Fixed-volume umbrella calculation.
+# NO barostat here.
+# ============================================================
+
+fix nvt all nvt temp 300.0 300.0 100.0
+
+
+# ============================================================
+# DNA TRAJECTORIES
+#
+# Lightweight monitoring of all three DNAs.
+# ============================================================
+
+dump d1 dna1 custom 1000 dna1_unwrapped.lammpstrj &
+    id mol type xu yu zu ix iy iz
+
+dump d2 dna2 custom 1000 dna2_unwrapped.lammpstrj &
+    id mol type xu yu zu ix iy iz
+
+dump d3 dna3 custom 1000 dna3_unwrapped.lammpstrj &
+    id mol type xu yu zu ix iy iz
+
+dump_modify d1 sort id
+dump_modify d2 sort id
+dump_modify d3 sort id
+
+
+# ============================================================
+# UMBRELLA RUN
+#
+# nsteps supplied by SLURM.
+#
+# Production protocol:
+#   2,000,000 steps x 1 fs = 2 ns
+#
+# First 200 ps can later be excluded from PMF analysis.
+# ============================================================
+
+run ${nsteps}
+
+
+# ============================================================
+# SAVE WINDOW RESTART
+# ============================================================
+
+write_restart umbrella_done.restart

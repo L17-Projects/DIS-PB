@@ -1,0 +1,216 @@
+suffix off
+
+boundary p p p
+units real
+atom_style full
+bond_style harmonic
+angle_style harmonic
+#dihedral_style hybrid charmm multi/harmonic
+#improper_style cvff
+dihedral_style none
+improper_style none
+pair_style lj/cut/coul/long 9.0 11.0
+pair_modify tail no
+pair_modify mix arithmetic
+
+kspace_style  pppm 1.0e-4
+special_bonds amber
+
+#neighbor     2.0 bin
+#neigh_modify delay 0 every 1 check yes
+
+neighbor      3.0 bin
+neigh_modify  delay 0 every 1 check yes one 30000 page 500000
+
+region box block 0 170.8 0 170.8 0 33.9
+create_box 37 box &
+  bond/types 75 &
+  angle/types 132 &
+  dihedral/types 92 &
+  improper/types 3 &
+  extra/bond/per/atom 20 &
+  extra/angle/per/atom 40 &
+  extra/dihedral/per/atom 60 &
+  extra/improper/per/atom 20 &
+  extra/special/per/atom 40
+
+
+# masses needed for water/ions packing stage
+mass 1 15.9994   # water O
+mass 2 1.0080    # water H
+mass 3 22.9900   # Na+
+mass 4 35.4530   # Cl-
+mass 5  30.9700000  # P   (DNA phosphate)
+mass 6  16.0000000  # O   (DNA oxygen)
+mass 7  16.0000000  # O   (DNA oxygen)
+mass 8  12.0100000  # C   (DNA carbon)
+mass 9   1.0080000  # H   (DNA hydrogen)
+mass 10 12.0100000  # C   (DNA carbon)
+mass 11  1.0080000  # H   (DNA hydrogen)
+mass 12 14.0100000  # N   (DNA nitrogen)
+mass 13 12.0100000  # C   (DNA carbon)
+mass 14  1.0080000  # H   (DNA hydrogen)
+mass 15  1.0080000  # H   (DNA hydrogen)
+mass 16 12.0100000  # C   (DNA carbon)
+mass 17 14.0100000  # N   (DNA nitrogen)
+mass 18  1.0080000  # H   (DNA hydrogen)
+mass 19 14.0100000  # N   (DNA nitrogen)
+mass 20 12.0100000  # C   (DNA carbon)
+mass 21 16.0000000  # O   (DNA oxygen)
+mass 22 12.0100000  # C   (DNA carbon)
+mass 23  1.0080000  # H   (DNA hydrogen)
+mass 24 12.0100000  # C   (DNA carbon)
+mass 25 14.0100000  # N   (DNA nitrogen)
+mass 26 12.0100000  # C   (DNA carbon)
+mass 27  1.0080000  # H   (DNA hydrogen)
+mass 28 14.0100000  # N   (DNA nitrogen)
+mass 29 12.0100000  # C   (DNA carbon)
+mass 30 12.0100000  # C   (DNA carbon)
+mass 31 12.0100000  # C   (DNA carbon)
+# Spermidine (SPD3+) atom types 32-37
+mass 32 14.0100000  # N   (SPD terminal N)
+mass 33 12.0100000  # C   (SPD carbon)
+mass 34 14.0100000  # N   (SPD internal N)
+mass 35  1.0080000  # H   (SPD H on N)
+mass 36  1.0080000  # H   (SPD H on C near N)
+mass 37  1.0080000  # H   (SPD H on C far from N)
+
+region cyl_1wall cylinder z 26.0 26.0 12 INF INF side out
+region cyl_2wall cylinder z 26.0 65.6 12 INF INF side out
+region cyl_3wall cylinder z 26.0 105.2 12 INF INF side out
+region cyl_4wall cylinder z 26.0 144.8 12 INF INF side out
+region cyl_5wall cylinder z 65.6 26.0 12 INF INF side out
+region cyl_6wall cylinder z 65.6 65.6 12 INF INF side out
+region cyl_7wall cylinder z 65.6 105.2 12 INF INF side out
+region cyl_8wall cylinder z 65.6 144.8 12 INF INF side out
+region cyl_9wall cylinder z 105.2 26.0 12 INF INF side out
+region cyl_10wall cylinder z 105.2 65.6 12 INF INF side out
+region cyl_11wall cylinder z 105.2 105.2 12 INF INF side out
+region cyl_12wall cylinder z 105.2 144.8 12 INF INF side out
+region cyl_13wall cylinder z 144.8 26.0 12 INF INF side out
+region cyl_14wall cylinder z 144.8 65.6 12 INF INF side out
+region cyl_15wall cylinder z 144.8 105.2 12 INF INF side out
+region cyl_16wall cylinder z 144.8 144.8 12 INF INF side out
+
+region cyl_1in cylinder z 26.0 26.0 14 INF INF side in
+region cyl_2in cylinder z 26.0 65.6 14 INF INF side in
+region cyl_3in cylinder z 26.0 105.2 14 INF INF side in
+region cyl_4in cylinder z 26.0 144.8 14 INF INF side in
+region cyl_5in cylinder z 65.6 26.0 14 INF INF side in
+region cyl_6in cylinder z 65.6 65.6 14 INF INF side in
+region cyl_7in cylinder z 65.6 105.2 14 INF INF side in
+region cyl_8in cylinder z 65.6 144.8 14 INF INF side in
+region cyl_9in cylinder z 105.2 26.0 14 INF INF side in
+region cyl_10in cylinder z 105.2 65.6 14 INF INF side in
+region cyl_11in cylinder z 105.2 105.2 14 INF INF side in
+region cyl_12in cylinder z 105.2 144.8 14 INF INF side in
+region cyl_13in cylinder z 144.8 26.0 14 INF INF side in
+region cyl_14in cylinder z 144.8 65.6 14 INF INF side in
+region cyl_15in cylinder z 144.8 105.2 14 INF INF side in
+region cyl_16in cylinder z 144.8 144.8 14 INF INF side in
+
+region cyl_1out cylinder z 26.0 26.0 14 INF INF side out
+region cyl_2out cylinder z 26.0 65.6 14 INF INF side out
+region cyl_3out cylinder z 26.0 105.2 14 INF INF side out
+region cyl_4out cylinder z 26.0 144.8 14 INF INF side out
+region cyl_5out cylinder z 65.6 26.0 14 INF INF side out
+region cyl_6out cylinder z 65.6 65.6 14 INF INF side out
+region cyl_7out cylinder z 65.6 105.2 14 INF INF side out
+region cyl_8out cylinder z 65.6 144.8 14 INF INF side out
+region cyl_9out cylinder z 105.2 26.0 14 INF INF side out
+region cyl_10out cylinder z 105.2 65.6 14 INF INF side out
+region cyl_11out cylinder z 105.2 105.2 14 INF INF side out
+region cyl_12out cylinder z 105.2 144.8 14 INF INF side out
+region cyl_13out cylinder z 144.8 26.0 14 INF INF side out
+region cyl_14out cylinder z 144.8 65.6 14 INF INF side out
+region cyl_15out cylinder z 144.8 105.2 14 INF INF side out
+region cyl_16out cylinder z 144.8 144.8 14 INF INF side out
+
+region cyl_both intersect 16 cyl_1out cyl_2out cyl_3out cyl_4out cyl_5out cyl_6out cyl_7out cyl_8out cyl_9out cyl_10out cyl_11out cyl_12out cyl_13out cyl_14out cyl_15out cyl_16out
+
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc
+
+molecule h2omol water.mol
+create_atoms 0 random 45000 87910 cyl_both mol h2omol 454756 overlap 1.0 maxtry 50
+
+create_atoms 3 random 820 9012 cyl_both overlap 0.3 maxtry 500
+create_atoms 4 random 790 9012 cyl_both overlap 0.3 maxtry 500
+set type 3 charge 1
+set type 4 charge -1
+
+include group.inc
+
+#kspace_style none
+#pair_style zero 12.0
+#pair_coeff * *
+
+# water exists now -> MUST define its bond/angle coeffs before run 0
+#bond_coeff  *  0.0  1.0
+#angle_coeff *  0.0  109.47
+#bond_coeff 70 0.0 0.9572
+#angle_coeff 122 0.0 104.52
+
+#run 0
+minimize 0.0 0.0 0 0
+
+delete_atoms overlap 1.0 H2O ions mol yes
+
+delete_atoms region cyl_1in mol yes
+delete_atoms region cyl_2in mol yes
+delete_atoms region cyl_3in mol yes
+delete_atoms region cyl_4in mol yes
+delete_atoms region cyl_5in mol yes
+delete_atoms region cyl_6in mol yes
+delete_atoms region cyl_7in mol yes
+delete_atoms region cyl_8in mol yes
+delete_atoms region cyl_9in mol yes
+delete_atoms region cyl_10in mol yes
+delete_atoms region cyl_11in mol yes
+delete_atoms region cyl_12in mol yes
+delete_atoms region cyl_13in mol yes
+delete_atoms region cyl_14in mol yes
+delete_atoms region cyl_15in mol yes
+delete_atoms region cyl_16in mol yes
+
+minimize 0.0 0.0 0 0
+#run 0
+
+
+fix keepout1 fluid wall/region cyl_1wall lj126 2.0 3.0 15.0
+fix keepout2 fluid wall/region cyl_2wall lj126 2.0 3.0 15.0
+fix keepout3 fluid wall/region cyl_3wall lj126 2.0 3.0 15.0
+fix keepout4 fluid wall/region cyl_4wall lj126 2.0 3.0 15.0
+fix keepout5 fluid wall/region cyl_5wall lj126 2.0 3.0 15.0
+fix keepout6 fluid wall/region cyl_6wall lj126 2.0 3.0 15.0
+fix keepout7 fluid wall/region cyl_7wall lj126 2.0 3.0 15.0
+fix keepout8 fluid wall/region cyl_8wall lj126 2.0 3.0 15.0
+fix keepout9 fluid wall/region cyl_9wall lj126 2.0 3.0 15.0
+fix keepout10 fluid wall/region cyl_10wall lj126 2.0 3.0 15.0
+fix keepout11 fluid wall/region cyl_11wall lj126 2.0 3.0 15.0
+fix keepout12 fluid wall/region cyl_12wall lj126 2.0 3.0 15.0
+fix keepout13 fluid wall/region cyl_13wall lj126 2.0 3.0 15.0
+fix keepout14 fluid wall/region cyl_14wall lj126 2.0 3.0 15.0
+fix keepout15 fluid wall/region cyl_15wall lj126 2.0 3.0 15.0
+fix keepout16 fluid wall/region cyl_16wall lj126 2.0 3.0 15.0
+
+minimize 1.0e-4 1.0e-6 100 1000
+reset_timestep 0
+
+fix shak H2O shake 1.0e-4 200 100 b 70 a 122 mol h2omol
+run 0
+minimize 0.0 0.0 1000 10000
+
+
+suffix gpu
+
+reset_timestep 0
+timestep 1.0
+
+dump check all atom 100 dump_check16dna.lammpstrj
+fix mynpt fluid npt temp 300 300 100 x 1 1 1000 y 1 1 1000 couple xy dilate fluid
+
+thermo 100
+thermo_style custom step temp etotal vol density
+
+run 1500
+write_restart water_amber_16dna_move_spd.restart

@@ -1,0 +1,73 @@
+# npt_from_restart_16dna_5M.lmp
+
+units real
+atom_style full
+boundary p p p
+
+read_restart restart_16dna.5000000.restart
+
+# If your restart does not fully restore force-field settings,
+# keep these includes. If LAMMPS complains about duplicated coeffs,
+# remove the include lines.
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc
+include group.inc
+
+kspace_style pppm 3.0e-4
+special_bonds amber
+neighbor 2.0 bin
+neigh_modify delay 0 every 1 check yes
+
+timestep 1.0
+
+# Keep water geometry
+fix shak H2O shake 1.0e-4 200 1000 b 70 a 122
+
+# Remove overall drift
+fix mom all momentum 100 linear 1 1 1
+
+# Groups if needed
+group dna1 molecule 40000
+group dna2 molecule 40001
+group dna3 molecule 40002
+group dna4 molecule 40003
+group dna5 molecule 40004
+group dna6 molecule 40005
+group dna7 molecule 40006
+group dna8 molecule 40007
+group dna9 molecule 40008
+group dna10 molecule 40009
+group dna11 molecule 40010
+group dna12 molecule 40011
+group dna13 molecule 40012
+group dna14 molecule 40013
+group dna15 molecule 40014
+group dna16 molecule 40015
+
+group anal_spd type 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37
+
+# ------------------------------------------------------------
+# NPT equilibration
+# Pressure in units real is atm.
+# 1 bar = 0.986923 atm.
+#
+# IMPORTANT:
+# Only x/y are barostatted.
+# z remains fixed at ~33.9 A.
+# ------------------------------------------------------------
+
+fix npt_xy all npt temp 300.0 300.0 100.0 x 0.986923 0.986923 1000.0 y 0.986923 0.986923 1000.0 couple xy
+
+thermo 1000
+thermo_style custom step temp press pxx pyy pzz vol density lx ly lz etotal pe ebond eangle edihed eimp evdwl ecoul elong
+
+dump check anal_spd atom 5000 dump_check_npt_xy_from_5M.lammpstrj
+dump_modify check sort id
+
+restart 1000000 restart_16dna_nptxy.*.restart
+
+run 1000000    # 1 ns with timestep 1 fs
+
+undump check
+
+write_restart restart_16dna_nptxy_1ns.restart
+write_data data_16dna_nptxy_1ns.data

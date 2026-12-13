@@ -1,0 +1,266 @@
+###############################################################################
+# MD simulation for PB - MD simulation
+###############################################################################
+
+###############################################################################
+# VARIABLES
+###############################################################################
+# Configuration files
+#variable cfgFile         string "./config_1cg_dna_304ions.data" 
+variable numSteps        equal  10000000
+variable dt              equal  1
+
+########################################################################################################poisson data
+variable x_file		string "./efield_x_dnaboth_in2cgdna_1.dx" #efield_y_big_x68_666666_321_321_321.dx"
+variable y_file		string "./efield_y_dnaboth_in2cgdna_1.dx" #" 
+variable z_file		string "./efield_z_dnaboth_in2cgdna_1.dx" #"
+
+
+
+###############################################################################
+# GENERAL SETUP
+##############################################################################
+units real
+atom_style full
+boundary p p p
+
+atom_modify sort 0 0.0
+
+read_restart ./restart/restart_PB_2dna.80000.bin #restart_PB_2dna.76000.bin
+
+
+#atom_modify sort 0 0.0
+############################################################################NEWPROPERTY
+# ------------------------------------------------------------
+# iAPBS / APBS parameters (mg-auto, npbe, sdh, smol, etc.)
+# These map to apbsdrv_(...) inputs: r_param, i_param, grid,
+# dime/pdime, cglen/fglen/center, and mobile ions.
+# ------------------------------------------------------------
+
+# ---- Real parameters (r_param) ----
+variable yes   equal 0.0      # r_param[0]
+variable pb_pdie   equal 2.0      # r_param[0]
+variable pb_sdie   equal 78.4     # r_param[1]  (called "nsdie" in iAPBS header)
+variable pb_srad   equal 1.4      # r_param[2]
+variable pb_swin   equal 0.3      # r_param[3]
+variable pb_temp   equal 300.0    # r_param[4]
+variable pb_sdens  equal 10.0     # r_param[5]
+variable pb_gamma  equal 0.105    # r_param[6]  (kJ/mol/A^2 in APBS convention)
+variable pb_smpbe_vol  equal 0.0  # r_param[7]  (unused unless smpbe)
+variable pb_smpbe_size equal 0.0  # r_param[8]  (unused unless smpbe)
+
+# ---- Integer parameters (i_param) ----
+# sim_type: 0=mg-manual, 1=mg-auto, 2=mg-parallel
+variable pb_sim_type  equal 0     # i_param[0]  (mg-auto)
+
+variable pb_nlev      equal 4      # i_param[1]  (unused for mg-auto; keep 0)
+
+# Centering modes: 0=use explicit center values, 1=center on mol1
+variable pb_grid_centering   equal 0  # i_param[2]  #Because you want dynamic COM centering, you want iAPBS to obey the center[] you provide each step → keep them all 0.
+variable pb_coarse_centering equal 0  # i_param[3]
+variable pb_fine_centering   equal 0  # i_param[4]
+
+# chgm: 0=spl0, 1=spl2, 2=spl4   (your input used "spl0"; now i need spl2)
+variable pb_chgm     equal 1     # i_param[5]
+
+# pbe_mode: 0=lpbe, 1=npbe, 2=lrpbe, 3=nrpbe, 4=smpbe
+variable pb_pbe_mode equal 1      # i_param[6]  (npbe) 
+
+# bcfl: 0=zero, 1=sdh, 2=mdh, 4=focus
+variable pb_bcfl     equal 1      # i_param[7]  (sdh)
+
+# srfm: 0=mol, 1=smol, 2=spl2, 3=spl4 (your input used "smol"; now i need spl2)
+variable pb_srfm     equal 2     # i_param[8]  (smol)
+
+# calcforce: 0=no, 1=yes
+variable pb_calcforce equal 2     # i_param[9]   (YOU want forces)
+
+# calcenergy: 0=no, 1=yes
+variable pb_calcenergy equal 2    # i_param[10]
+
+# write_* flags (usually all off for MD loop)
+variable pb_write_pot     equal 0  # i_param[11]
+variable pb_write_charge  equal 0  # i_param[12]
+variable pb_write_smol    equal 0  # i_param[13]
+variable pb_write_kappa   equal 0  # i_param[14]
+variable pb_write_diel    equal 0  # i_param[15]
+variable pb_write_atompot equal 0  # i_param[16]
+
+# use_* (usually off unless reusing grids)
+variable pb_use_pot   equal 0      # i_param[17]
+variable pb_not_used  equal 0      # i_param[18]
+variable pb_apol_calcforce equal 0 # i_param[19] ####zero because gamma nad dens are zero
+variable pb_apol_calcenergy equal 0 # i_param[20]
+
+# nIons
+variable pb_nIons equal 3           # i_param[21]
+
+# use_charge/use_kappa/use_diel (usually off)  #These flags are for reusing precomputed maps instead of recomputing them from atoms each time. They are used when you want to feed APBS grid data 									#(like charge distribution, dielectric map, kappa map) rather than letting APBS rebuild them from your atom list.
+variable pb_use_charge equal 0       # i_param[22]
+variable pb_use_kappa  equal 0       # i_param[23]
+variable pb_use_diel   equal 0       # i_param[24]
+
+# ---- Grid spacing (grid[3]) ----
+variable pb_gridx equal 0.0 #0.296 #0.25
+variable pb_gridy equal 0.0 #0.296 #0.25
+variable pb_gridz equal 0.0 #0.217 #0.25
+
+# ---- Grid dimensions (dime[3]) ----
+variable pb_dimex equal 385
+variable pb_dimey equal 385
+variable pb_dimez equal 385 #449
+
+# ---- Processor grid (pdime[3]) ----
+# For now run serial inside LAMMPS: 1 1 1 #here npx npy npz are the integer number of processors to be used in the x-, y- and z-directions 
+variable pb_pdimex equal 1
+variable pb_pdimey equal 1
+variable pb_pdimez equal 1
+
+# ---- Fine/coarse lengths (fglen/cglen) ----
+variable pb_fglenx equal 120.0 #95.0 #grid size 0.37 A kar je isto kot prej 
+variable pb_fgleny equal 120.0 #95.0
+variable pb_fglenz equal 120.0 #160.0 #64.0
+
+variable pb_cglenx equal 120.0
+variable pb_cgleny equal 120.0
+variable pb_cglenz equal 120.0 #160.0
+
+# ---- Overall grid length glen[3] ----
+# For mg-auto you can set glen = cglen (safe default)
+variable pb_glenx equal ${pb_cglenx}
+variable pb_gleny equal ${pb_cgleny}
+variable pb_glenz equal ${pb_cglenz}
+
+# ---- Centers (center/ccenter/fcenter) ----  #Once we implement dynamic COM centering, the FIX will overwrite these centers internally every timestep anyway
+variable pb_centx equal 40.1785
+variable pb_centy equal 39.933
+variable pb_centz equal 17.3395
+
+# For mg-auto keep all centers the same unless you want offsets
+variable pb_ccentx equal ${pb_centx}
+variable pb_ccenty equal ${pb_centy}
+variable pb_ccentz equal ${pb_centz}
+
+variable pb_fcentx equal ${pb_centx}
+variable pb_fcenty equal ${pb_centy}
+variable pb_fcentz equal ${pb_centz}
+
+# ---- Overlap fraction (ofrac) and debug ----
+variable pb_ofrac equal 0.2 #Specify the amount of overlap to include between the individual processors meshes in a parallel focusing calculation (mg-para). alue between 0.0 and 1.0 denoting the #amount of overlap between processors. Empirical evidence suggests that an value of 0.1 is sufficient to generate stable energies. However, this value may not be sufficient to generate stable forces #and/or good quality isocontours
+variable pb_dbg   equal 0
+variable pb_async equal 0 
+# ---- Ions: (ionq, ionc [M], ionr [A]) ----
+# Your example: ion 1 1 2  and ion -1 1 2  (1 M, radius 2 A)
+variable ion1_q equal  1.0  #zmanjsala koncentracijo!!
+variable ion1_c equal  1.0
+variable ion1_r equal  2.0
+
+variable ion2_q equal -1.0
+variable ion2_c equal  1.0 #1.231 #3*conc spd3+
+variable ion2_r equal  2.0
+
+variable ion3_q equal 3.0
+variable ion3_c equal 0.0 #0.077
+variable ion3_r equal 2.0 #4.0
+
+# --- radii per LAMMPS type (Angstrom) ---
+variable rad_type0 equal 0.0   # 0
+variable rad_type1 equal 1.700   # C
+variable rad_type2 equal 1.625   # N
+variable rad_type3 equal 1.380   # O
+variable rad_type4 equal 1.871   # P
+
+
+variable pb_write_gradx equal 1
+variable pb_write_grady equal 1
+variable pb_write_gradz equal 1
+
+variable pb_nevery equal 500
+############################################################################
+newton on
+#read_data ${cfgFile}
+
+group dna1 molecule 1
+group dna2 molecule 2
+group DNA union dna1 dna2
+group IONS type 5 6
+###############################################################################
+# NN
+###############################################################################
+neighbor 2.0 bin
+neigh_modify page 500000 one 50000 every 1 delay 0 check yes
+
+pair_style  allegro_old  #12.0  
+pair_coeff * * ./ff/ff.pth C N O P Na Cl
+
+
+timestep ${dt}
+compute Tions IONS temp
+compute Tdna  DNA temp
+
+thermo_modify temp Tions
+
+variable Td equal c_Tdna
+variable Ti equal c_Tions
+thermo_style custom step temp v_Ti v_Td epair etotal press
+thermo 500
+
+compute pid all property/atom proc
+###############################################################################
+
+###############################################################################
+# INTEGRATOR
+###############################################################################
+print "pb_use_diel=${pb_use_diel}"
+print "pb_use_kappa=${pb_use_kappa}"
+print "pb_use_charge=${pb_use_charge}"
+print "pb_nIons=${pb_nIons}"
+print "pb_gridx=${pb_gridx}"
+
+
+# ------------------------------------------------------------
+# The FIX call:
+# This assumes you implement fix iapbs to read these numbers
+# and build r_param/i_param/grid/dime/pdime/centers/ions inside C++.
+# ------------------------------------------------------------
+fix iapbs_dna DNA iapbs ${yes} ${pb_nevery} ${pb_pdie} ${pb_sdie} ${pb_srad} ${pb_swin} ${pb_temp} ${pb_sdens} ${pb_gamma} ${pb_smpbe_vol} ${pb_smpbe_size} ${pb_sim_type} ${pb_nlev} ${pb_grid_centering} ${pb_coarse_centering} ${pb_fine_centering} ${pb_chgm} ${pb_pbe_mode} ${pb_bcfl} ${pb_srfm} ${pb_calcforce} ${pb_calcenergy} ${pb_write_pot} ${pb_write_charge} ${pb_write_smol} ${pb_write_kappa} ${pb_write_diel} ${pb_write_atompot} ${pb_use_pot} ${pb_not_used} ${pb_apol_calcforce} ${pb_apol_calcenergy} ${pb_nIons} ${pb_use_charge} ${pb_use_kappa} ${pb_use_diel} ${pb_write_gradx} ${pb_write_grady} ${pb_write_gradz} ${pb_gridx} ${pb_gridy} ${pb_gridz} ${pb_dimex} ${pb_dimey} ${pb_dimez} ${pb_pdimex} ${pb_pdimey} ${pb_pdimez} ${pb_glenx} ${pb_gleny} ${pb_glenz} ${pb_centx} ${pb_centy} ${pb_centz} ${pb_cglenx} ${pb_cgleny} ${pb_cglenz} ${pb_fglenx} ${pb_fgleny} ${pb_fglenz} ${pb_ccentx} ${pb_ccenty} ${pb_ccentz} ${pb_fcentx} ${pb_fcenty} ${pb_fcentz} ${pb_ofrac} ${pb_dbg} ${ion1_q} ${ion1_c} ${ion1_r} ${ion2_q} ${ion2_c} ${ion2_r} ${ion3_q} ${ion3_c} ${ion3_r} ${rad_type0} ${rad_type1} ${rad_type2} ${rad_type3} ${rad_type4}
+
+
+
+
+
+velocity IONS create 300.0 12345 mom yes rot no dist gaussian
+velocity DNA set 0.0 0.0 0.0
+
+fix rig DNA rigid/nvt molecule temp 300.0 300.0 100.0 torque * off off off force * on on on
+fix addpb IONS addforce_PB ${yes} iapbs_dna 0.596161774
+fix 1 IONS nvt temp 300.0 300.0 100.0
+
+run 0
+velocity dna1 zero angular rigid rig
+velocity dna2 zero angular rigid rig
+run 0
+
+dump trajector_simu all atom 1000 ./simu/trajequi_PB_2dna_cg_every500_143_elec_plusrep_05ps_k001.lammpstrj
+
+dump d all custom 1000 restart_check7.lammpstrj id mol type x y z xu yu zu ix iy iz vx vy vz
+dump_modify d sort id
+
+
+compute c1 dna1 com
+compute c2 dna2 com
+
+variable s   equal step
+variable c1x equal c_c1[1]
+variable c1y equal c_c1[2]
+variable c1z equal c_c1[3]
+variable c2x equal c_c2[1]
+variable c2y equal c_c2[2]
+variable c2z equal c_c2[3]
+
+##fix fcom all print 1000 "${s} ${c1x} ${c1y} ${c1z} ${c2x} ${c2y} ${c2z}" file com_dna6.dat screen no title "step c1x c1y c1z c2x c2y c2z"
+#dump 2 all custom 1000 traj_7.lammpstrj id mol type xu yu zu
+
+restart 1000 ./restart/restart_PB_2dna.*.bin
+run 26000000
+#run 100000

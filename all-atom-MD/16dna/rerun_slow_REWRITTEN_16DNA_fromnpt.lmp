@@ -1,0 +1,96 @@
+units real
+atom_style full
+boundary p p p
+
+kspace_style pppm 3.0e-4
+special_bonds amber
+neighbor 2.0 bin
+neigh_modify delay 0 every 1 check yes
+
+#read_data data_16dna_nptxy_1ns.data
+read_restart restart_16dna_nptxy_1ns.restart
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc
+#read_data data_16dna_nptxy_1ns.data
+
+include group.inc
+
+reset_atoms image dna
+
+reset_timestep 0
+timestep 1.0
+
+# If your data file does NOT contain velocities, uncomment this:
+# velocity all create 300.0 4928459 mom yes rot yes dist gaussian
+
+# --- groups by molecule ID ---
+group dna1 molecule 40000
+group dna2 molecule 40001
+group dna3 molecule 40002
+group dna4 molecule 40003
+group dna5 molecule 40004
+group dna6 molecule 40005
+group dna7 molecule 40006
+group dna8 molecule 40007
+group dna9 molecule 40008
+group dna10 molecule 40009
+group dna11 molecule 40010
+group dna12 molecule 40011
+group dna13 molecule 40012
+group dna14 molecule 40013
+group dna15 molecule 40014
+group dna16 molecule 40015
+
+# SHAKE
+fix shak H2O shake 1.0e-4 200 1000 b 70 a 122
+
+# remove global drift
+fix mom all momentum 100 linear 1 1 1
+
+thermo 200
+thermo_style custom step temp etotal pe ebond eangle edihed eimp evdwl ecoul elong press density
+
+group anal_spd type 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37
+
+# ---------- Stage 0: restrained minimize ----------
+fix hold0 dna spring/self 5.0
+minimize 1.0e-4 1.0e-6 2000 20000
+unfix hold0
+
+# ---------- Stage 1: strong restraints ----------
+fix hold1 dna spring/self 10.0
+fix nvt1 all nvt temp 300.0 300.0 100.0
+
+run 20000   # 20 ps
+
+# ---------- Stage 2: weaker restraints ----------
+unfix hold1
+fix hold4 dna spring/self 0.3
+run 20000   # 20 ps
+
+# ---------- Stage 3: production ----------
+unfix hold4
+unfix nvt1
+
+fix nvt2 all nvt temp 300.0 300.0 100.0
+
+dump ddna dna custom 5000 dna_unwrapped_16.lammpstrj id mol type xu yu zu ix iy iz
+dump_modify ddna sort id
+
+dump dspd spd custom 5000 spd_unwrapped_16.lammpstrj id mol type xu yu zu ix iy iz
+dump_modify dspd sort id
+
+dump check anal_spd atom 1000 dump_check_rerun_16dna_fromdata.lammpstrj
+dump_modify check sort id
+
+dump check_1 anal_spd custom 1000 dump_check_rerun_16dna_analysis.data id mol type q x y z xu yu zu ix iy iz
+dump_modify check_1 sort id
+
+restart 5000000 restart_16dna_fromdata.*.restart
+
+run 40000000   # 40 ns at 1 fs
+
+undump ddna
+undump dspd
+undump check
+
+write_restart restart_16dna_fromdata_final.restart
