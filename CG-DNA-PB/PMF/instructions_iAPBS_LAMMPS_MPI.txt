@@ -1,0 +1,211 @@
+iAPBS + APBS 3.4.1 + LAMMPS 29Aug2024
+MPI-enabled installation and reproducible execution
+==================================================
+
+Scope
+-----
+Build APBS and its iAPBS wrapper in a separate MPI-enabled prefix, retain
+the existing serial installation, and link the custom LAMMPS executable
+against the new prefix. MPI-enabled libraries do not by themselves imply
+parallel PB solves. Start with one MPI rank.
+
+1. Prerequisites and environment (Bash)
+---------------------------------------
+Paths below are specific to the original cluster. Adjust on other hosts.
+Required: CMake, make, OpenMPI, compatible C/C++ compilers, SuiteSparse,
+OpenBLAS (/lib64/libopenblas.so.0), libtirpc (/lib64/libtirpc.so.3).
+For the full LAMMPS build also retain the existing Torch/NequIP/Allegro
+source modifications, GCC 11 and CUDA 12.1 environment.
+
+export IAPBS_PREFIX=/temp/ema/apbs-iapbs/install_mpi
+export MPI_HOME=/usr/lib64/openmpi
+export PATH="$MPI_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$IAPBS_PREFIX/lib64:$MPI_HOME/lib:/temp/ema/software/suitesparse/lib:/temp/ema/gcc-11/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+command -v mpicc mpicxx mpirun cmake
+mpicc --showme
+mpicxx --showme
+mpirun --version
+
+2. Build APBS and iAPBS
+----------------------
+Use a fresh build directory. If the directory already contains a CMake
+cache from another configuration, rename it or choose a new directory.
+Do not delete the working serial installation.
+
+mkdir -p "$IAPBS_PREFIX" /temp/ema/apbs-iapbs/build_mpi
+cd /temp/ema/apbs-iapbs/build_mpi
+
+CC=/usr/lib64/openmpi/bin/mpicc CXX=/usr/lib64/openmpi/bin/mpicxx cmake /temp/ema/apbs-3.4.1 \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$IAPBS_PREFIX" \
+  -DENABLE_iAPBS=ON \
+  -DENABLE_MPI=ON \
+  -DENABLE_PBAM=OFF \
+  -DENABLE_PBSAM=OFF \
+  -DENABLE_TESTS=OFF \
+  -DPYTHON_VERSION=3.9
+
+cmake --build . --parallel 8
+cmake --install .
+
+Check the CMake output for unused variables and missing dependencies.
+The original build flags are retained; their availability depends on the
+actual APBS source tree. If SuiteSparse is not detected, inspect the
+CMake cache and configure the dependency paths required by that tree.
+
+Verify installation (adjust lib64 to lib if installed there):
+
+ls "$IAPBS_PREFIX/lib64"/libiapbs.so "$IAPBS_PREFIX/lib64"/libapbs_*.so
+nm -D --defined-only "$IAPBS_PREFIX/lib64/libiapbs.so" | grep apbsdrv_
+ldd "$IAPBS_PREFIX/lib64/libapbs_mg.so"
+ldd "$IAPBS_PREFIX/lib64/libiapbs.so"
+
+Expect a defined apbsdrv_ symbol, MPI dependencies in the relevant
+library chain, and no unresolved libraries. MPI linkage alone does not
+prove that mg-para works. Check the APBS configuration and runtime logs.
+
+3. Build the custom LAMMPS executable
+------------------------------------
+Ensure the intended fix_iapbs.cpp/.h and, for explicit-ion simulations,
+fix_addforce_PB.cpp/.h are included in the LAMMPS source/build. Preserve
+any existing custom CMake integration. Stock LAMMPS is not sufficient.
+
+source /temp/ema/programi/setup_torch_env.sh
+# Reapply paths after sourcing the Torch environment.
+export PATH="$MPI_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$IAPBS_PREFIX/lib64:$MPI_HOME/lib:/temp/ema/software/suitesparse/lib:/temp/ema/gcc-11/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+mkdir -p /temp/ema/lammps-29Aug2024/build_iapbs_mpi
+cd /temp/ema/lammps-29Aug2024/build_iapbs_mpi
+
+cmake ../cmake \
+  -D BUILD_MPI=ON \
+  -D PKG_MOLECULE=ON \
+  -D PKG_MANYBODY=ON \
+  -D PKG_RIGID=ON \
+  -D PKG_USER-NEQUIP=ON \
+  -D PKG_USER-COLVARS=ON \
+  -D PKG_GPU=ON \
+  -D PKG_KSPACE=ON \
+  -D PKG_COLVARS=ON \
+  -D NEQUIP_AOT_COMPILE=OFF \
+  -D CMAKE_BUILD_TYPE=Release \
+  -D CMAKE_CXX_COMPILER=/temp/ema/gcc-11/bin/g++ \
+  -D CMAKE_C_COMPILER=/temp/ema/gcc-11/bin/gcc \
+  -D CMAKE_PREFIX_PATH="$(python -c 'import torch; print(torch.utils.cmake_prefix_path)')" \
+  -D CUDA_TOOLKIT_ROOT_DIR=/temp/ema/cuda-12.1 \
+  -D MKL_INCLUDE_DIR=/tmp \
+  -D CMAKE_CXX_FLAGS="-O3 -I/temp/ema/apbs-iapbs/install_mpi/include" \
+  -D CMAKE_EXE_LINKER_FLAGS="/temp/ema/apbs-iapbs/install_mpi/lib64/libiapbs.so -Wl,-rpath,/temp/ema/apbs-iapbs/install_mpi/lib64" \
+  -D CMAKE_BUILD_RPATH="/temp/ema/apbs-iapbs/install_mpi/lib64;/temp/ema/software/suitesparse/lib;/temp/ema/gcc-11/lib64"
+
+cmake --build . --parallel 8
+
+The original package and compiler flags are retained for compatibility
+with the existing custom tree. Check unused CMake variables (particularly
+legacy package names) rather than assuming every option is recognized.
+Use only the number of build jobs allocated by the cluster scheduler.
+If MPI detection selects another installation, reconfigure a fresh build
+with MPI_C_COMPILER and MPI_CXX_COMPILER pointing to the intended wrappers;
+verify compiler compatibility with GCC 11 and Torch.
+If apbsdrv_ is unresolved, check library ordering and link libiapbs to the
+CMake target containing fix_iapbs via target_link_libraries, rather than
+relying solely on executable linker flags.
+
+4. Verify build and runtime linkage
+----------------------------------
+export LMP=/temp/ema/lammps-29Aug2024/build_iapbs_mpi/lmp
+
+grep -E 'MPI_.*COMPILER|CMAKE_CXX_COMPILER' CMakeCache.txt
+find CMakeFiles -name link.txt -exec grep -H 'libiapbs' {} +
+ldd "$LMP" | grep -Ei 'iapbs|apbs_|umfpack|cholmod|spqr|metis|mpi|not found'
+"$LMP" -h | grep -E 'iapbs|addforce_PB|allegro'
+
+Confirm libiapbs and APBS libraries resolve to install_mpi, not install.
+Check the MPI library paths in both LAMMPS and APBS dependency chains.
+Include flags belong in compile commands, not necessarily link.txt.
+An ldd check with LD_LIBRARY_PATH unset can fail for non-system libraries;
+use the actual runtime environment to assess whether the executable runs.
+
+5. Runtime setup (repeat in each job or new shell)
+-------------------------------------------------
+source /temp/ema/programi/setup_torch_env.sh
+export IAPBS_PREFIX=/temp/ema/apbs-iapbs/install_mpi
+export MPI_HOME=/usr/lib64/openmpi
+export LMP=/temp/ema/lammps-29Aug2024/build_iapbs_mpi/lmp
+export PATH="$MPI_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$IAPBS_PREFIX/lib64:$MPI_HOME/lib:/temp/ema/software/suitesparse/lib:/temp/ema/gcc-11/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OMP_NUM_THREADS=4
+export OMP_PROC_BIND=close
+export OMP_PLACES=cores
+
+ldd "$LMP" | grep -Ei 'iapbs|apbs_|mpi|not found'
+
+6. Run the PB-derived DNA interaction scan
+------------------------------------------
+In a separate working directory for each ionic condition/grid phase:
+  in_pmf.run              (rename the supplied scan input as desired)
+  config_2cg_dna.data     (two CG DNA duplexes)
+  epsilon_of_r.dat        (two columns: radial distance in A, relative permittivity)
+
+The custom dielectric profile must match the ionic condition. The supplied
+fix loads epsilon_of_r.dat from the working directory; missing/invalid
+profiles can trigger an analytical fallback. Verify the profile-load log.
+The scan generates the kappa and dielectric DX maps automatically.
+No explicit ions or Allegro model are required for this scan.
+
+"$LMP" -in in_pmf.run
+
+The scan uses run 0 for each of three dielectric models, moves DNA2 and
+repeats. It deletes iapbs_pmf.log at startup, so archive existing results.
+Do not run concurrent scans in the same directory (shared DX/log names).
+Five grid phases require separate appropriately translated configurations
+or an additional loop; the supplied scan does not implement that loop.
+Check the actual grid settings and ionic composition against the manuscript.
+
+7. Run dynamic PB-MD / DIS-PB-RP
+--------------------------------
+For DNA-only PB-MD, use the corresponding input and DNA configuration.
+For explicit-ion DIS-PB-RP, also supply the configuration or restart and
+trained Allegro model referenced by the input, plus the custom addforce_PB
+fix. A dielectric profile is needed only if custom dielectric maps are enabled.
+
+"$LMP" -in in_2cg_dna_PB.run
+
+Use the actual input filename. Start with a short test in a separate folder.
+Check PB updates, finite forces, expected grid and ionic parameters, and
+trajectory output before launching production.
+
+8. Source/input compatibility and MPI limitations
+-------------------------------------------------
+The supplied fix_iapbs(2).cpp reads nevery from arg[4]. The supplied scan
+input includes an extra ${yes} before ${pb_nevery}. For an executable built
+from that exact source, remove ${yes} from each iapbs fix command. The same
+extra argument issue applies to the supplied addforce_PB source/input pair.
+Do not change syntax for an older executable without checking its source.
+
+The single-rank guard is commented out in the supplied fix_iapbs(2).cpp.
+This does not establish that multi-rank PB solves are correct. Start with
+one rank (direct execution, or mpirun -np 1 if required by the cluster).
+OMP_NUM_THREADS does not guarantee APBS uses four threads. For multi-rank
+runs, verify communicator handling, grid decomposition, force mapping and
+agreement with single-rank reference results. Use the actual APBS driver
+enumeration for mg-manual/mg-auto/mg-para; do not rely on conflicting input
+comments. A processor grid of 1 x 1 x 1 does not distribute the PB grid.
+
+9. Reproducibility and troubleshooting
+--------------------------------------
+Archive the exact input, configuration/restart, dielectric profile, model
+(if used), custom source files, CMakeCache.txt, build logs and runtime logs.
+Record compiler, MPI, APBS and LAMMPS versions and the resolved libraries.
+For missing libraries: check LD_LIBRARY_PATH and ldd.
+For unknown fix: check source inclusion and lmp -h.
+For illegal fix arguments: check the constructor of the compiled version.
+For unexpected dielectric maps: check profile loading and DX grid headers.
+For MPI errors: check the actual linked MPI libraries and solver mode.
+
+Validation status: revised from the original cluster instructions and
+supplied custom source/input files. Commands have not been executed on the
+cluster; CMake options, dependency discovery and multi-rank behavior remain
+to be verified there. The existing build recipe is preserved rather than
+claiming a newly tested installation.

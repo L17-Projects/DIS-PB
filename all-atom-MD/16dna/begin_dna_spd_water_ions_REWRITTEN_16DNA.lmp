@@ -1,0 +1,182 @@
+kspace_style pppm 1.0e-4
+special_bonds amber
+read_restart water_amber_16dna_move_spd.restart
+
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc
+
+neighbor     2.0 bin
+neigh_modify delay 0 every 1 check yes
+
+molecule dnaMol dna_bsc1_dedup_DNAtypes_5_31_coordsOLD.mol
+
+create_atoms 0 single 26.0 26.0 17.0 units box mol dnaMol 454701 rotate 0 0 1 0.0
+create_atoms 0 single 26.0 65.6 17.0 units box mol dnaMol 454702 rotate 0 0 1 0.0
+create_atoms 0 single 26.0 105.2 17.0 units box mol dnaMol 454703 rotate 0 0 1 0.0
+create_atoms 0 single 26.0 144.8 17.0 units box mol dnaMol 454704 rotate 0 0 1 0.0
+create_atoms 0 single 65.6 26.0 17.0 units box mol dnaMol 454705 rotate 0 0 1 0.0
+create_atoms 0 single 65.6 65.6 17.0 units box mol dnaMol 454706 rotate 0 0 1 0.0
+create_atoms 0 single 65.6 105.2 17.0 units box mol dnaMol 454707 rotate 0 0 1 0.0
+create_atoms 0 single 65.6 144.8 17.0 units box mol dnaMol 454708 rotate 0 0 1 0.0
+create_atoms 0 single 105.2 26.0 17.0 units box mol dnaMol 454709 rotate 0 0 1 0.0
+create_atoms 0 single 105.2 65.6 17.0 units box mol dnaMol 454710 rotate 0 0 1 0.0
+create_atoms 0 single 105.2 105.2 17.0 units box mol dnaMol 454711 rotate 0 0 1 0.0
+create_atoms 0 single 105.2 144.8 17.0 units box mol dnaMol 454712 rotate 0 0 1 0.0
+create_atoms 0 single 144.8 26.0 17.0 units box mol dnaMol 454713 rotate 0 0 1 0.0
+create_atoms 0 single 144.8 65.6 17.0 units box mol dnaMol 454714 rotate 0 0 1 0.0
+create_atoms 0 single 144.8 105.2 17.0 units box mol dnaMol 454715 rotate 0 0 1 0.0
+create_atoms 0 single 144.8 144.8 17.0 units box mol dnaMol 454716 rotate 0 0 1 0.0
+
+molecule SPD SPD_correct_shift_SPDtypes_32_37.data
+
+create_atoms 0 single 48.0 26.0 30.0 units box mol SPD 555001 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 26.0 17.0 units box mol SPD 555002 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 26.0 5.0 units box mol SPD 555003 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 50.0 30.0 units box mol SPD 555004 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 50.0 17.0 units box mol SPD 555005 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 50.0 5.0 units box mol SPD 555006 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 65.6 30.0 units box mol SPD 555007 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 65.6 17.0 units box mol SPD 555008 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 65.6 5.0 units box mol SPD 555009 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 89.6 30.0 units box mol SPD 555010 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 89.6 17.0 units box mol SPD 555011 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 89.6 5.0 units box mol SPD 555012 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 105.2 30.0 units box mol SPD 555013 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 105.2 17.0 units box mol SPD 555014 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 105.2 5.0 units box mol SPD 555015 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 129.2 30.0 units box mol SPD 555016 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 129.2 17.0 units box mol SPD 555017 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 129.2 5.0 units box mol SPD 555018 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 144.8 30.0 units box mol SPD 555019 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 144.8 17.0 units box mol SPD 555020 rotate 0 0 1 0.0
+create_atoms 0 single 48.0 144.8 5.0 units box mol SPD 555021 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 168.8 30.0 units box mol SPD 555022 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 168.8 17.0 units box mol SPD 555023 rotate 0 0 1 0.0
+create_atoms 0 single 15.0 168.8 5.0 units box mol SPD 555024 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 26.0 30.0 units box mol SPD 555025 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 26.0 17.0 units box mol SPD 555026 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 26.0 5.0 units box mol SPD 555027 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 50.0 30.0 units box mol SPD 555028 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 50.0 17.0 units box mol SPD 555029 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 50.0 5.0 units box mol SPD 555030 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 65.6 30.0 units box mol SPD 555031 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 65.6 17.0 units box mol SPD 555032 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 65.6 5.0 units box mol SPD 555033 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 89.6 30.0 units box mol SPD 555034 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 89.6 17.0 units box mol SPD 555035 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 89.6 5.0 units box mol SPD 555036 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 105.2 30.0 units box mol SPD 555037 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 105.2 17.0 units box mol SPD 555038 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 105.2 5.0 units box mol SPD 555039 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 129.2 30.0 units box mol SPD 555040 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 129.2 17.0 units box mol SPD 555041 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 129.2 5.0 units box mol SPD 555042 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 144.8 30.0 units box mol SPD 555043 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 144.8 17.0 units box mol SPD 555044 rotate 0 0 1 0.0
+create_atoms 0 single 87.6 144.8 5.0 units box mol SPD 555045 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 168.8 30.0 units box mol SPD 555046 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 168.8 17.0 units box mol SPD 555047 rotate 0 0 1 0.0
+create_atoms 0 single 54.6 168.8 5.0 units box mol SPD 555048 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 26.0 30.0 units box mol SPD 555049 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 26.0 17.0 units box mol SPD 555050 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 26.0 5.0 units box mol SPD 555051 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 50.0 30.0 units box mol SPD 555052 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 50.0 17.0 units box mol SPD 555053 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 50.0 5.0 units box mol SPD 555054 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 65.6 30.0 units box mol SPD 555055 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 65.6 17.0 units box mol SPD 555056 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 65.6 5.0 units box mol SPD 555057 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 89.6 30.0 units box mol SPD 555058 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 89.6 17.0 units box mol SPD 555059 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 89.6 5.0 units box mol SPD 555060 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 105.2 30.0 units box mol SPD 555061 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 105.2 17.0 units box mol SPD 555062 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 105.2 5.0 units box mol SPD 555063 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 129.2 30.0 units box mol SPD 555064 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 129.2 17.0 units box mol SPD 555065 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 129.2 5.0 units box mol SPD 555066 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 144.8 30.0 units box mol SPD 555067 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 144.8 17.0 units box mol SPD 555068 rotate 0 0 1 0.0
+create_atoms 0 single 127.2 144.8 5.0 units box mol SPD 555069 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 168.8 30.0 units box mol SPD 555070 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 168.8 17.0 units box mol SPD 555071 rotate 0 0 1 0.0
+create_atoms 0 single 94.2 168.8 5.0 units box mol SPD 555072 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 26.0 30.0 units box mol SPD 555073 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 26.0 17.0 units box mol SPD 555074 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 26.0 5.0 units box mol SPD 555075 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 50.0 30.0 units box mol SPD 555076 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 50.0 17.0 units box mol SPD 555077 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 50.0 5.0 units box mol SPD 555078 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 65.6 30.0 units box mol SPD 555079 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 65.6 17.0 units box mol SPD 555080 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 65.6 5.0 units box mol SPD 555081 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 89.6 30.0 units box mol SPD 555082 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 89.6 17.0 units box mol SPD 555083 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 89.6 5.0 units box mol SPD 555084 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 105.2 30.0 units box mol SPD 555085 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 105.2 17.0 units box mol SPD 555086 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 105.2 5.0 units box mol SPD 555087 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 129.2 30.0 units box mol SPD 555088 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 129.2 17.0 units box mol SPD 555089 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 129.2 5.0 units box mol SPD 555090 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 144.8 30.0 units box mol SPD 555091 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 144.8 17.0 units box mol SPD 555092 rotate 0 0 1 0.0
+create_atoms 0 single 166.8 144.8 5.0 units box mol SPD 555093 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 168.8 30.0 units box mol SPD 555094 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 168.8 17.0 units box mol SPD 555095 rotate 0 0 1 0.0
+create_atoms 0 single 133.8 168.8 5.0 units box mol SPD 555096 rotate 0 0 1 0.0
+
+include group.inc
+
+delete_atoms overlap 2.0 fluid dna mol yes
+delete_atoms overlap 2.0 fluid spd mol yes
+
+variable nNa   equal count(Na)
+variable nCl   equal count(Cl)
+variable delNa equal ${nNa}-${nCl}-32
+
+print "Before fix: Na=${nNa} Cl=${nCl} delNa=${delNa}"
+
+if "${delNa} > 0" then "delete_atoms random count ${delNa} no Na NULL 482793"
+if "${delNa} < 0" then "variable delCl equal -${delNa}"
+if "${delNa} < 0" then "delete_atoms random count ${delCl} no Cl NULL 482793"
+
+variable nNa2 equal count(Na)
+variable nCl2 equal count(Cl)
+variable nH2O equal count(H2O)/3
+variable diff equal ${nNa2}-${nCl2}
+
+print "After fix: H2O=${nH2O} Na=${nNa2} Cl=${nCl2} diff=${diff}"
+
+reset_atoms image all
+run 0
+
+fix shak H2O shake 1.0e-4 200 1000 b 70 a 122
+fix hold_spd spd spring/self 2.0
+
+run 0
+minimize 1.0e-4 1.0e-6 2000 20000
+
+thermo 200
+#thermo_style custom step temp etotal pe press density
+compute Tfluid fluid_spd temp
+thermo_modify temp Tfluid
+thermo_style custom step temp c_Tfluid etotal pe press density
+unfix hold_spd
+
+dump dspd spd custom 1 spd_init16dna.lammpstrj id mol type xu yu zu
+dump ddna dna custom 1 dna_init16dna.lammpstrj id mol type xu yu zu
+run 0
+undump dspd
+undump ddna
+
+dump check all atom 1000 dump_check_dna_spd_water_ions16dna.lammpstrj
+dump spd_1 spd custom 1000 spd_unwrapped16dna.lammpstrj id type xu yu zu ix iy iz
+
+fix mynvt fluid_spd nvt temp 300 300 100
+fix hold_spd spd spring/self 1.0
+
+run 20000
+unfix hold_spd
+run 100000
+
+write_restart merge_amber_16dna_spd_move.restart

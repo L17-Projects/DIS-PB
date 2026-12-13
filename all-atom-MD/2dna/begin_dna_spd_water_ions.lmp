@@ -1,0 +1,156 @@
+kspace_style pppm 1.0e-4
+special_bonds amber
+read_restart water_amber_2dna_move_spd.restart #water_amber_2dna.restart
+
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc
+
+neighbor     2.0 bin
+neigh_modify delay 0 every 1 check yes
+
+molecule dnaMol dna_bsc1_dedup_DNAtypes_5_31_coordsOLD.mol
+
+# DNA #1 at (26,26,17)  -> mol-ID 9001
+#create_atoms 0 single 26 26 17 units box mol dnaMol 454756 rotate 0 0 1 0.0
+
+# DNA #2 at (54,54,17)  -> mol-ID 9002
+#create_atoms 0 single 54 54 17 units box mol dnaMol 454756 rotate 0 0 1 0.0
+
+create_atoms 0 single 22 22 17 units box mol dnaMol 454756 rotate 0 0 1 0.0
+
+# DNA #2 at (58,58,17)  -> mol-ID 9002
+create_atoms 0 single 58 58 17 units box mol dnaMol 454756 rotate 0 0 1 0.0
+
+#reset_atoms image dna
+
+#delete_atoms overlap 1.0 fluid dna mol yes # s tem pobrisem ce se prekrivajo, vec kot to pa ne morem, ker gre naprej kot gre. Ce pobrise ione - vecje "luknje" iz prejsnje simulacije!
+
+
+# -------------------------
+# Insert 12x spermidine (SPD3+)
+# -------------------------
+
+# IMPORTANT: after AmberTools, you need a LAMMPS molecule template file SPD.mol
+molecule SPD SPD_correct_shift_SPDtypes_32_37.data
+
+# Placement sites: spheres (gentler than blocks)
+#region s1  sphere 15 50 30 12 units box  #x,y,z = center of sphere (distance units) radius = radius of sphere (distance units) x,y,z, and radius can be a variable (see below)
+#region s2  sphere 15 50 17 12 units box
+#region s3  sphere 15 50  5 12 units box
+#region s4  sphere 35 26 30 12 units box
+#region s5  sphere 35 26 17 12 units box
+#region s6  sphere 35 26  5 12 units box
+
+#region s7  sphere 35 54 30 12 units box
+#region s8  sphere 35 54 17 12 units box
+#region s9  sphere 35 54  5 12 units box
+#region s10 sphere 54 35 30 12 units box
+#region s11 sphere 54 35 17 12 units box
+#region s12 sphere 54 35  5 12 units box
+
+#region spd_sites union 12 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 s12
+
+# Insert 12 molecules
+#create_atoms 0 random 12 123456 spd_sites mol SPD 55555
+
+#create_atoms 0 single 15 50 30 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 15 50 17 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 15 50 5 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 48 26 30 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 48 26 17 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 48 26 5 units box mol SPD 454756 rotate 0 0 1 0.0
+
+#create_atoms 0 single 33 54 30 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 33 54 17 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 33 54 5 units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 65 35 30  units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 65 35 17  units box mol SPD 454756 rotate 0 0 1 0.0
+#create_atoms 0 single 65 35 5  units box mol SPD 454756 rotate 0 0 1 0.0
+
+
+# SPD column 1 (kept same relative to DNA1)
+create_atoms 0 single 11 46 30 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 11 46 17 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 11 46  5 units box mol SPD 454756 rotate 0 0 1 0.0
+
+# SPD column 2 (kept same relative to DNA1)
+create_atoms 0 single 44 22 30 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 44 22 17 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 44 22  5 units box mol SPD 454756 rotate 0 0 1 0.0
+
+# SPD column 3 (kept same relative to DNA2)
+create_atoms 0 single 37 58 30 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 37 58 17 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 37 58  5 units box mol SPD 454756 rotate 0 0 1 0.0
+
+# SPD column 4 (kept same relative to DNA2)
+create_atoms 0 single 69 39 30 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 69 39 17 units box mol SPD 454756 rotate 0 0 1 0.0
+create_atoms 0 single 69 39  5 units box mol SPD 454756 rotate 0 0 1 0.0
+
+
+# Define spermidine group (anything that is not fluid and not dna)
+#group spd subtract all fluid dna
+include group.inc
+# Gentle overlap cleanup (small cutoff!)
+delete_atoms overlap 1.0 fluid dna mol yes # s tem pobrisem ce se prekrivajo, vec kot to pa ne morem, ker gre naprej kot gre. Ce pobrise ione - vecje "luknje" iz prejsnje simulacije!
+delete_atoms overlap 1.0 fluid spd mol yes # mol yes d azbriše celo molekulo vode
+
+#delete_atoms random count 36 no Na NULL 482793 # 36 je sedaj spd3+ naboja - prej 40 dodadatnih Na, sedja le 4 vec kot Cl rabim; POGLEJ KOLIKO JIH IZBRIŠE IN POTEM DODATNO IZBIRIŠI ČE JE TREBA!
+variable n1a equal count(Na)
+variable n2a equal count(Cl)
+variable n3a equal count(H2O)/3
+
+print "AFTER deletion:  Hwat=${n3a} Na=${n1a} Cl=${n2a}"
+
+variable delNa equal ((v_n1a-v_n2a)-4)
+
+print "Na=${n1a} Cl=${n2a} delNa=${delNa}"
+
+delete_atoms random count ${delNa} no Na NULL 482793
+
+variable n1b equal count(Na)
+variable n2b equal count(Cl)
+variable n3b equal count(H2O)/3
+
+print "AFTER deletion b:  Hwat=${n3b} Na=${n1b} Cl=${n2b}"
+
+fix shak H2O shake 1.0e-4 200 1000 b 70 a 122 # mol h2omol #glede ne statistiko vidi b 70 in angel 122 in ima pravo stevilo st ang= st molekul vode in st bond = st ang*2 
+#run 0 #definira vse fix-e in minimizira
+#minimize 0.0 0.0 1000 1000
+# --- restraints during minimization ---
+#fix hold_dna dna spring/self 5.0
+fix hold_spd spd spring/self 2.0
+
+run 0
+minimize 1.0e-4 1.0e-6 2000 20000
+thermo 1000
+#unfix hold_dna
+unfix hold_spd
+
+dump dspd spd custom 1 spd_init.lammpstrj id mol type xu yu zu
+dump ddna dna custom 1 dna_init.lammpstrj id mol type xu yu zu
+run 0
+undump dspd
+undump ddna
+
+dump check all atom 1000 dump_check_dna_spd_water_ions.lammpstrj
+dump spd_1 spd custom 1000 spd_unwrapped.lammpstrj id type xu yu zu ix iy iz
+# Thermostat everything
+fix mynvt fluid_spd nvt temp 300 300 100
+
+# Restrain DNA and SPD (taper later in rerun)
+#fix hold_dna dna spring/self 3.0
+fix hold_spd spd spring/self 1.0
+
+run 20000
+
+unfix hold_spd
+#fix hold_spd spd spring/self 0.3
+
+run 100000   # 300 ps
+
+
+
+
+#write_restart merge_amber_2dna_spd_move.restart
+#write_data merge.data

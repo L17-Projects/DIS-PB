@@ -1,0 +1,98 @@
+###############################################################################
+# MD simulation for NN Nequip NaCl solution
+###############################################################################
+
+###############################################################################
+# VARIABLES
+###############################################################################
+# Configuration files
+variable cfgFile         string "./cg_dna/config_1cg_dna_304ions.data" 
+variable numSteps        equal  10000000
+variable dt              equal  1
+
+########################################################################################################poisson data
+variable x_file_Na		string "./cg_dna/efield_x_dnaboth_in2cgdna_1.dx" #efield_y_big_x68_666666_321_321_321.dx"
+variable y_file_Na		string "./cg_dna/efield_y_dnaboth_in2cgdna_1.dx" #" 
+variable z_file_Na		string "./cg_dna/efield_z_dnaboth_in2cgdna_1.dx" #"
+variable x_file_Cl		string "./cg_dna/efield_x_dnaboth_in2cgdna_1.dx"
+variable y_file_Cl		string "./cg_dna/efield_y_dnaboth_in2cgdna_1.dx" #" 
+variable z_file_Cl		string "./cg_dna/efield_z_dnaboth_in2cgdna_1.dx" #"
+variable typeCm equal 3
+variable yes    		string "/home/ema/o362/n2p2_lammps_newsym/n2p2/examples/interface-LAMMPS/interface-LAMMPS/new_symamaury_x.dx" #Poisson Boltzmann Eq 
+variable x_Com_val equal 49.86 #32.6538 
+variable y_Com_val equal 50.04 #32.6538 
+variable z_Com_val equal 17.00 #31.85737 
+variable E_unit_kcal_val equal 0.596161774 #0.5949576
+variable typeCl equal 6
+variable typeNa equal 5
+#######################################################################################################
+
+
+
+###############################################################################
+# GENERAL SETUP
+###############################################################################
+units real
+atom_style full
+boundary p p p
+############################################################################NEWPROPERTY
+#fix prop all property/atom d_elforcex d_elforcey d_elforcez ghost yes
+############################################################################
+newton on
+read_data ${cfgFile} #fix prop NULL EFIELD
+
+group ions type 5 6  # 1 2
+group DNA type 1 2 3 4 #3
+###############################################################################
+# NN
+###############################################################################
+neighbor 2.0 bin
+neigh_modify page 500000 one 50000 every 1 delay 0 check yes
+
+pair_style  allegro  #12.0  
+pair_coeff * * ./cg_dna/ff/ff.pth C N O P Na Cl
+
+timestep ${dt}
+thermo 1000
+###############################################################################
+#SIMULATION
+###############################################################################
+compute 1 ions temp
+
+
+
+#velocity all create 300.0 12345
+
+
+
+velocity DNA set 0.0 0.0 0.0 #tako imam ja vrstni red
+velocity ions create 300.0 12345
+
+#fix freeze_dna DNA setforce 0.0 0.0 0.0
+
+compute tempMobile ions temp
+compute tempfix DNA temp
+compute pressMobile all pressure tempMobile
+compute pressall all pressure thermo_temp
+compute potene all pe
+thermo_style custom step c_tempMobile c_tempfix c_pressMobile c_pressall temp press pe ke etotal spcpu
+thermo_modify temp tempMobile
+###############################################################################
+
+###############################################################################
+# INTEGRATOR
+###############################################################################
+#fix addforce_force ions addforce_force ${yes} ${x_file} ${y_file} ${z_file} ${x_Com_val} ${y_Com_val} ${z_Com_val} ${E_unit_kcal_val} ${typeCm} #${typeCl} ${typeNa} ${delta_val}
+fix addforce_PB ions addforce_force_perion ${yes} ${x_file_Na} ${y_file_Na} ${z_file_Na} ${x_file_Cl} ${y_file_Cl} ${z_file_Cl} ${E_unit_kcal_val} ${typeCl} ${typeNa}
+#fix addpb IONS addforce_PB ${yes} iapbs_dna 0.596161774
+fix 1 ions nvt temp 300.0 300.0 100.0
+#fix_modify addforce_force energy yes
+#fix_modify addforce_force virial yes
+fix_modify addforce_PB energy yes
+fix_modify addforce_PB virial yes
+dump 1 all custom 1000 ./cg_dna/simu_trained/dump.out id type x y z # fx fy fz
+###dump 2 all custom 1000 ./cg_dna/simu_trained/dump_145_bestpar_elec_plusrep_oldall_1ps_re2.out id mol type x y z # fx fy fz
+###write_data ./bead/config_velocity_center41
+dump trajector_simu all atom 1000 ./cg_dna/simu_trained/trajequi.lammpstrj
+
+run 26000000 # run of zaradi GN2 res time, drugace 25000000 za 25 ns in 50000 struct za 0.5 ps oz 25000 za 1 ps
