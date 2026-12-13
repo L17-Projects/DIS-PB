@@ -1,0 +1,485 @@
+# DNA–DNA PMF from umbrella sampling
+
+## LAMMPS + Colvars + WHAM
+
+### 1. System and simulation parameters
+
+The potential of mean force (PMF) between two DNA duplexes is calculated using umbrella sampling in LAMMPS with the Colvars module. The unbiased free-energy profile is reconstructed using the weighted histogram analysis method (WHAM).
+
+| Parameter | Value |
+|---|---|
+| Reaction coordinate | Three-dimensional DNA–DNA center-of-mass distance |
+| Colvar name | `d_dna` |
+| Minimum umbrella center | 20.0 Å |
+| Maximum umbrella center | 40.0 Å |
+| Window spacing | 0.5 Å |
+| Number of windows | 41 |
+| Harmonic force constant | 5 kcal mol⁻¹ Å⁻² |
+| Colvar width | 1.0 Å |
+| Temperature | 300 K |
+| Integration time step | 1 fs |
+| Simulation duration per window | 2 ns |
+| Initial equilibration excluded | 200 ps |
+| Analyzed duration per window | 1.8 ns |
+| Colvars output frequency | 100 MD steps |
+
+All umbrella windows within each ionic condition are initialized from the same prepared restart configuration.
+
+The initial part of each trajectory is excluded from the WHAM reconstruction to reduce the influence of relaxation toward the corresponding umbrella center.
+
+The analysis is performed separately for each ionic condition.
+
+---
+
+## 2. Required simulation files
+
+```text
+umbrella_sampling/
+├── make_colvars.sh
+├── umbrella_array.slurm
+├── umbrella_dna.lmp
+├── colvars_windows/
+├── win_20.0/
+├── win_20.5/
+├── ...
+└── win_40.0/
+```
+
+The main production files are:
+
+- `make_colvars.sh` — generates Colvars configuration files.
+- `umbrella_array.slurm` — submits individual umbrella windows as a Slurm array job.
+- `umbrella_dna.lmp` — LAMMPS simulation input.
+- Prepared LAMMPS restart configuration and required force-field files.
+
+Each umbrella window should produce:
+
+```text
+win_24.0/
+├── out.colvars.traj
+├── out.colvars.state
+├── log.lammps
+├── out.log
+└── umbrella_done.restart
+```
+
+The main file required for PMF reconstruction is `out.colvars.traj`.
+
+---
+
+## 3. Generate Colvars configuration files
+
+Save the following script as `make_colvars.sh`.
+
+```bash
+#!/bin/bash
+
+python3 - <<'PY'
+from pathlib import Path
+
+start = 40.0
+stop = 20.0
+step = 0.5
+k = 5.0
+
+# DNA atom IDs: adjust to the actual system
+dna1 = "27305-27938"
+dna2 = "27939-28572"
+
+outdir = Path("colvars_windows")
+outdir.mkdir(exist_ok=True)
+
+n_windows = int(round((start-stop)/step)) + 1
+
+for i in range(n_windows):
+    c = start - i*step
+    fname = outdir / f"colvars_{c:.1f}.in"
+
+    with open(fname, "w") as f:
+        f.write(f"""colvarsTrajFrequency 100
+colvarsRestartFrequency 1000
+
+colvar {{
+  name d_dna
+  width 1.0
+
+  distance {{
+    group1 {{
+      atomNumbersRange {dna1}
+    }}
+    group2 {{
+      atomNumbersRange {dna2}
+    }}
+  }}
+}}
+
+harmonic {{
+  colvars d_dna
+  centers {c:.1f}
+  forceConstant {k:.1f}
+}}
+""")
+
+print(f"Generated {n_windows} Colvars files.")
+PY
+```
+
+Run:
+
+```bash
+bash make_colvars.sh
+```
+
+Verify that 41 configuration files were generated:
+
+```bash
+ls colvars_windows/colvars_*.in | wc -l
+```
+
+The DNA atom IDs must correspond to the two DNA duplexes in the actual LAMMPS configuration.
+
+---
+
+## 4. Run umbrella sampling
+
+Submit the umbrella sampling array:
+
+```bash
+sbatch umbrella_array.slurm
+```
+
+The array should launch one simulation per umbrella center using the corresponding Colvars configuration.
+
+Each simulation should run for 2,000,000 MD steps with a 1 fs time step at 300 K.
+
+Before proceeding with the analysis, verify that all 41 simulations have completed successfully.
+
+---
+
+## 5. Install WHAM
+
+Download Grossfield's WHAM package from its official distribution website.
+
+For WHAM version 2.1.0, extract and compile the source code:
+
+```bash
+tar -xf wham-release-2.1.0.tgz
+
+cd wham
+
+mkdir -p build
+cd build
+
+cmake ..
+make
+```
+
+The resulting executables are:
+
+```text
+wham
+wham-2d
+```
+
+For the two-DNA PMF, use the one-dimensional `wham` executable.
+
+Add the executable directory to `PATH` or specify its location when running WHAM.
+
+Check the available command-line options:
+
+```bash
+wham
+```
+
+The general command syntax is:
+
+```text
+wham [units] [periodicity]
+     hist_min hist_max num_bins
+     tolerance temperature numpad
+     metadatafile freefile
+     [num_MC_trials randSeed]
+```
+
+Use real units and a nonperiodic reaction coordinate.
+
+---
+
+## 6. Prepare coordinate files for WHAM
+
+Perform the following analysis from the parent directory containing the `win_*` directories.
+
+### 6.1 Remove initial equilibration
+
+Discard the first 200,000 MD steps, corresponding to 200 ps.
+
+```bash
+for c in $(seq 20.0 0.5 40.0); do
+    d="win_$c"
+
+    awk 'NF>=2 && $1 !~ /^#/ && $1>=200000 {
+        print $1, $2
+    }' "$d/out.colvars.traj" \
+       > "$d/coord_200k.dat"
+done
+```
+
+This retains:
+
+- Column 1: MD timestep.
+- Column 2: DNA–DNA CoM distance.
+
+Example output:
+
+```text
+200000 24.013
+200100 23.921
+200200 24.105
+200300 24.182
+```
+
+The timestep cutoff assumes that each umbrella trajectory starts at timestep zero. If a restart retains a nonzero timestep, adjust the cutoff relative to the actual beginning of the simulation.
+
+### 6.2 Check the extracted data
+
+```bash
+head win_24.0/coord_200k.dat
+tail win_24.0/coord_200k.dat
+wc -l win_24.0/coord_200k.dat
+```
+
+Approximately 18,000 samples should remain per window, depending on whether both endpoints are included.
+
+---
+
+## 7. Generate WHAM metadata
+
+The WHAM metadata format is:
+
+```text
+timeseries_file center spring_constant
+```
+
+Generate the metadata for the 41 umbrella windows:
+
+```bash
+python3 - <<'PY'
+from pathlib import Path
+
+base = Path.cwd()
+rows = []
+
+for i in range(41):
+    c = 20.0 + 0.5*i
+
+    path = base / f"win_{c:.1f}" / "coord_200k.dat"
+
+    if not path.is_file():
+        raise FileNotFoundError(path)
+
+    if path.stat().st_size == 0:
+        raise ValueError(f"Empty file: {path}")
+
+    rows.append(f"{path}  {c:.1f}  5.0\n")
+
+Path("metadata.dat").write_text("".join(rows))
+
+print(f"Generated metadata with {len(rows)} windows.")
+PY
+```
+
+The resulting file contains entries of the form:
+
+```text
+win_20.0/coord_200k.dat  20.0  5.0
+win_20.5/coord_200k.dat  20.5  5.0
+win_21.0/coord_200k.dat  21.0  5.0
+...
+win_40.0/coord_200k.dat  40.0  5.0
+```
+
+The generation script uses absolute paths determined automatically from the current working directory.
+
+Verify the metadata:
+
+```bash
+head metadata.dat
+tail metadata.dat
+wc -l metadata.dat
+```
+
+Expected number of entries: 41.
+
+The force constant in the metadata must match the effective harmonic force constant used during umbrella production.
+
+---
+
+## 8. Reconstruct the PMF using WHAM
+
+An example WHAM command is:
+
+```bash
+wham units real 19.0 41.0 220 1e-6 300.0 0 \
+    metadata.dat pmf_200k.dat
+```
+
+Check the exact units syntax supported by the installed WHAM version. For a build that defaults to real units, the following command can be used:
+
+```bash
+wham 19.0 41.0 220 1e-6 300.0 0 \
+    metadata.dat pmf_200k.dat
+```
+
+| Argument | Description |
+|---|---|
+| `19.0` | Lower histogram boundary (Å) |
+| `41.0` | Upper histogram boundary (Å) |
+| `220` | Number of histogram bins |
+| `1e-6` | Convergence tolerance |
+| `300.0` | Temperature (K) |
+| `0` | Number of padding bins |
+| `metadata.dat` | WHAM metadata |
+| `pmf_200k.dat` | Output free-energy profile |
+
+The example histogram bin width is 0.1 Å.
+
+The histogram boundaries should cover the sampled coordinate distributions. They do not necessarily have to coincide with the umbrella restraint centers.
+
+For exact reproduction of an existing PMF, use the original histogram boundaries, number of bins and convergence tolerance.
+
+---
+
+## 9. Plot the reconstructed PMF
+
+Save the following script as `plot_pmf.py`.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rows = []
+
+with open("pmf_200k.dat") as f:
+    for line in f:
+        line = line.strip()
+
+        if line.startswith("#Window"):
+            break
+
+        if not line or line.startswith("#"):
+            continue
+
+        values = line.split()
+
+        if len(values) >= 2:
+            try:
+                rows.append([
+                    float(values[0]),
+                    float(values[1])
+                ])
+            except ValueError:
+                continue
+
+data = np.asarray(rows)
+
+r = data[:, 0]
+pmf = data[:, 1]
+
+valid = np.isfinite(r) & np.isfinite(pmf)
+
+r = r[valid]
+pmf = pmf[valid]
+
+plt.figure(figsize=(6, 4))
+plt.plot(r, pmf)
+
+plt.xlabel(r"DNA--DNA separation ($\AA$)")
+plt.ylabel("PMF (kcal/mol)")
+
+plt.tight_layout()
+plt.savefig("pmf_200k.png", dpi=300)
+plt.show()
+```
+
+Run:
+
+```bash
+python3 plot_pmf.py
+```
+
+The PMF is defined up to an arbitrary additive constant. When comparing different ionic conditions or sampling intervals, apply a consistent reference convention.
+
+Any geometric or Jacobian correction must be treated separately and documented explicitly.
+
+---
+
+## 10. Test sensitivity to equilibration cutoff
+
+To assess the influence of initial relaxation, repeat the analysis after excluding the first 300,000 MD steps.
+
+```bash
+for c in $(seq 20.0 0.5 40.0); do
+    d="win_$c"
+
+    awk 'NF>=2 && $1 !~ /^#/ && $1>=300000 {
+        print $1, $2
+    }' "$d/out.colvars.traj" \
+       > "$d/coord_300k.dat"
+done
+```
+
+Generate the corresponding metadata:
+
+```bash
+sed 's/coord_200k.dat/coord_300k.dat/g' \
+    metadata.dat > metadata_300k.dat
+```
+
+Run WHAM using the same histogram settings:
+
+```bash
+wham 19.0 41.0 220 1e-6 300.0 0 \
+    metadata_300k.dat pmf_300k.dat
+```
+
+Compare the two PMFs after applying the same free-energy reference.
+
+Agreement between the profiles supports reduced sensitivity to the initial relaxation period but does not independently establish complete convergence.
+
+---
+
+## 11. Validation and convergence checks
+
+Before interpreting the PMF, verify:
+
+- All 41 umbrella simulations completed successfully.
+- The correct DNA atom groups were selected.
+- Each window uses the correct harmonic restraint.
+- The initial 200 ps were excluded.
+- Neighboring umbrella windows exhibit sufficient histogram overlap.
+- The PMF is insensitive to reasonable changes in the histogram bin width.
+- The PMF is reasonably stable with respect to the equilibration cutoff.
+- Independent temporal blocks provide consistent free-energy profiles.
+- Slow molecular rearrangements, particularly spermidine binding and bridging, are adequately considered when assessing convergence.
+
+A smooth PMF alone is not sufficient evidence of convergence.
+
+---
+
+## 12. Summary of required and generated files
+
+| File | Purpose |
+|---|---|
+| `make_colvars.sh` | Generate umbrella restraints |
+| `umbrella_array.slurm` | Submit umbrella simulations |
+| `umbrella_dna.lmp` | LAMMPS production input |
+| `out.colvars.traj` | Original reaction-coordinate trajectory |
+| `coord_200k.dat` | Trajectory after initial relaxation |
+| `metadata.dat` | WHAM input metadata |
+| `pmf_200k.dat` | Reconstructed PMF |
+| `plot_pmf.py` | PMF visualization |
+| `coord_300k.dat` | Alternative equilibration cutoff |
+| `metadata_300k.dat` | Alternative WHAM metadata |
+| `pmf_300k.dat` | Alternative reconstructed PMF |
+
+For reproducibility, retain the original simulation inputs, Colvars configuration files, WHAM metadata, WHAM execution command and subsequent analysis scripts.

@@ -1,0 +1,140 @@
+LAMMPS + old Allegro pair + iAPBS + Torch CUDA (driver 495 / CUDA 11.5)
+Why we needed this setup
+
+GPU node driver: 495.29.05 → supports CUDA 11.5
+
+Your env torch260 had torch 2.5.1 + cu121 → CUDA init fails (driver too old) → Allegro falls back to CPU
+
+Solution: use lammps-clean env with torch 1.11 + cu112 where torch.cuda.is_available() == True
+
+0) One-time fixes we did
+A) Pair style name collision
+
+Your binary had two allegro pair styles (USER-NEQUIP and your old pair_allegro.cpp).
+Fix: rename old pair style keyword in old pair_allegro.cpp:
+
+// before
+PairStyle(allegro,PairAllegro);
+
+// after
+PairStyle(allegro_old,PairAllegro);
+
+Then in input script use:
+
+pair_style  allegro_old
+pair_coeff  * * ./ff/ff143_bestpar_elec_plusrep_oldall_05ps.pth C N O P Na Cl
+1) Environment to use
+
+Always use:
+
+conda activate lammps-clean
+
+Confirm Torch CUDA works:
+
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
+# should be something like: 1.11.0.post202 11.2 True
+2) Before CMake / Make (important)
+A) Force CUDA 11.5 toolkit (not 12.1)
+export PATH=$(echo "$PATH" | tr ':' '\n' | grep -v "/temp/ema/cuda-12.1" | paste -sd: -)
+export LD_LIBRARY_PATH=$(echo "$LD_LIBRARY_PATH" | tr ':' '\n' | grep -v "/temp/ema/cuda-12.1" | paste -sd: -)
+
+export PATH=/temp/ema/cuda-11.5/bin:$PATH
+export LD_LIBRARY_PATH=/temp/ema/cuda-11.5/lib64:$LD_LIBRARY_PATH
+
+Verify:
+
+nvcc --version
+# release 11.5
+B) Ensure conda runtime libs come first
+export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:$LD_LIBRARY_PATH"
+C) Use conda compiler wrappers (GCC 15 in this env)
+which x86_64-conda-linux-gnu-g++
+x86_64-conda-linux-gnu-g++ --version
+3) Clean build directory
+rm -rf /temp/ema/lammps-29Aug2024/build_allegro_old_iapbs/*
+cd /temp/ema/lammps-29Aug2024/build_allegro_old_iapbs
+4) CMake command (final working version)
+
+Notes:
+
+PKG_GPU=OFF to avoid OpenCL/pthread link issues (Torch CUDA is what matters)
+
+iAPBS + SuiteSparse need OpenBLAS + tirpc + gfortran
+
+We force cuDNN include/library from conda env
+
+We allow shared-lib undefined at link time (fixes libcublas ↔ libcublasLt symbol complaint)
+
+We set CMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY so CMake tests don’t try to link iAPBS
+
+cmake ../cmake \
+  -D CMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+  -D BUILD_MPI=ON \
+  -D PKG_MOLECULE=ON \
+  -D PKG_MANYBODY=ON \
+  -D PKG_RIGID=ON \
+  -D PKG_USER-NEQUIP=ON \
+  -D PKG_USER-COLVARS=ON \
+  -D PKG_GPU=OFF \
+  -D PKG_KSPACE=ON \
+  -D PKG_COLVARS=ON \
+  -D NEQUIP_AOT_COMPILE=OFF \
+  -D CMAKE_BUILD_TYPE=Release \
+  -D CMAKE_CXX_COMPILER="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-g++" \
+  -D CMAKE_C_COMPILER="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-gcc" \
+  -D CMAKE_PREFIX_PATH="$CONDA_PREFIX/lib/python3.9/site-packages/torch/share/cmake" \
+  -D Torch_DIR="$CONDA_PREFIX/lib/python3.9/site-packages/torch/share/cmake/Torch" \
+  -D CUDAToolkit_ROOT=/temp/ema/cuda-11.5 \
+  -D CUDA_TOOLKIT_ROOT_DIR=/temp/ema/cuda-11.5 \
+  -D CUDNN_ROOT="$CONDA_PREFIX" \
+  -D CUDNN_INCLUDE_DIR="$CONDA_PREFIX/include" \
+  -D CUDNN_INCLUDE_DIRS="$CONDA_PREFIX/include" \
+  -D CUDNN_INCLUDE_PATH="$CONDA_PREFIX/include" \
+  -D CUDNN_LIBRARY="$CONDA_PREFIX/lib/libcudnn.so" \
+  -D CMAKE_CXX_FLAGS="-O3 -I/temp/ema/apbs-iapbs/install_mpi/include" \
+  -D CMAKE_EXE_LINKER_FLAGS="/temp/ema/apbs-iapbs/install_mpi/lib64/libiapbs.so \
+    -Wl,-rpath,/temp/ema/apbs-iapbs/install_mpi/lib64 \
+    -Wl,-rpath,/temp/ema/cuda-11.5/lib64 \
+    -Wl,-rpath-link,/temp/ema/cuda-11.5/lib64 \
+    -Wl,--allow-shlib-undefined \
+    -Wl,--copy-dt-needed-entries \
+    -L$CONDA_PREFIX/lib -lopenblas -lgfortran -ltirpc \
+    -L/temp/ema/cuda-11.5/lib64" \
+  -D CMAKE_BUILD_RPATH="/temp/ema/apbs-iapbs/install_mpi/lib64;/temp/ema/cuda-11.5/lib64;$CONDA_PREFIX/lib;$CONDA_PREFIX/lib/python3.9/site-packages/torch/lib;/temp/ema/software/suitesparse/lib"
+5) Build
+make -j
+6) Before running LAMMPS
+
+Set runtime libs (important on cluster shells/batch jobs):
+
+export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:$CONDA_PREFIX/lib/python3.9/site-packages/torch/lib:/temp/ema/cuda-11.5/lib64:/temp/ema/apbs-iapbs/install_mpi/lib64:/temp/ema/software/suitesparse/lib:$LD_LIBRARY_PATH"
+
+Run:
+
+./lmp -in in_beadmoving_force_2cg_dna.run
+
+Expected key lines:
+
+Allegro is using device cuda
+
+Allegro: Loading model from ... .pth
+
+7) Common failure modes + fixes (quick)
+
+CUDA init fails / “driver too old” → you’re in wrong env (torch260) or you’re using cu121 torch. Use lammps-clean.
+
+Caffe2 cuDNN v? → CMake is not pointing to conda cuDNN headers; ensure CUDNN_INCLUDE_*=$CONDA_PREFIX/include.
+
+UMFPACK / BLAS undefined refs → make sure link flags include -lopenblas -lgfortran and SuiteSparse path in RPATH/LD_LIBRARY_PATH.
+
+xdr_ undefined refs* → link -ltirpc and ensure libtirpc installed in conda.
+
+OpenCL pthread link error → set PKG_GPU=OFF.
+
+Wrong “allegro” implementation selected → use unique pair style name (allegro_old) in both source and input.
+
+If you want, I can also format this as a ready-to-run bash script (build_lammps_allegro_iapbs.sh) that does the exports + clean build + cmake + make in one go.
+
+
+/temp/ema/programi/env_lammps_allegro_cuda115.sh
+

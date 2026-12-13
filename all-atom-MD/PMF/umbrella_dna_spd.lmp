@@ -1,0 +1,45 @@
+units real
+atom_style full
+boundary p p p
+
+kspace_style pppm 1.0e-4
+special_bonds amber
+neighbor 2.0 bin
+neigh_modify delay 0 every 1 check yes
+
+read_restart ${rst}
+
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc
+include group.inc
+
+reset_atoms image dna
+reset_timestep 0
+timestep 1.0
+
+group dna1 molecule 9001
+group dna2 molecule 9002
+
+# water SHAKE
+fix shak H2O shake 1.0e-4 200 1000 b 70 a 122
+
+# remove overall drift
+fix mom all momentum 100 linear 1 1 1
+
+thermo 1000
+thermo_style custom step temp etotal pe ebond eangle edihed eimp evdwl ecoul elong press density
+
+# colvars umbrella
+fix cv all colvars ${cvfile}
+
+# thermostat
+fix nvt all nvt temp 300.0 300.0 100.0
+
+# optional lightweight DNA monitoring only
+dump d1 dna1 custom 1000 dna1_unwrapped.lammpstrj id type xu yu zu ix iy iz
+dump d2 dna2 custom 1000 dna2_unwrapped.lammpstrj id type xu yu zu ix iy iz
+dump_modify d1 sort id
+dump_modify d2 sort id
+
+run ${nsteps}
+
+write_restart umbrella_done.restart

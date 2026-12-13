@@ -1,0 +1,94 @@
+units real
+atom_style full
+boundary p p p
+
+kspace_style pppm 1.0e-4
+special_bonds amber
+neighbor 2.0 bin
+neigh_modify delay 0 every 1 check yes
+
+read_restart restart_2dna_nptxy_1ns.restart
+
+
+include parameters_coeffs_bsc1_dna_spd_FIXED_fulltypes.inc #parameters_coeffs_corrected.inc
+include group.inc
+
+
+reset_atoms image dna
+
+reset_timestep 0
+timestep 1.0
+
+# --- groups (adjust if your IDs differ) ---
+group dna2 molecule 9002
+group dna1 molecule 9001
+group spd1 molecule 9003
+group spd2 molecule 9004
+group spd3 molecule 9005
+group spd4 molecule 9006
+group spd5 molecule 9007
+group spd6 molecule 9008
+group spd7 molecule 9009
+group spd8 molecule 9010
+group spd9 molecule 9011
+group spd10 molecule 9012
+group spd11 molecule 9013
+group spd12 molecule 9014
+
+
+# SHAKE
+fix shak H2O shake 1.0e-4 200 1000 b 70 a 122
+
+# remove global drift
+fix mom all momentum 100 linear 1 1 1
+
+thermo 200
+thermo_style custom step temp etotal pe ebond eangle edihed eimp evdwl ecoul elong press density
+
+group anal_spd type 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37
+
+# ---------- Stage 0: restrained minimize ----------
+fix hold0 dna spring/self 5.0
+minimize 1.0e-4 1.0e-6 2000 20000
+unfix hold0
+
+# ---------- Stage 1: strong restraints ----------
+fix hold1 dna spring/self 10.0
+fix nvt1 all nvt temp 300.0 300.0 100.0
+
+run 20000   # 20 ps
+
+# ---------- Stage 2: weaker restraints ----------
+unfix hold1
+fix hold4 dna spring/self 0.3
+run 20000   # 20 ps
+
+# ---------- Stage 3: production ----------
+unfix hold4
+unfix nvt1
+
+fix nvt2 all nvt temp 300.0 300.0 100.0
+
+dump ddna dna custom 5000 dna_unwrapped_2.lammpstrj id mol type xu yu zu ix iy iz
+dump_modify ddna sort id
+
+dump dspd spd custom 5000 spd_unwrapped_2.lammpstrj id mol type xu yu zu ix iy iz
+dump_modify dspd sort id
+
+dump check anal_spd atom 1000 dump_check_rerun_2dna_fromdata.lammpstrj
+dump_modify check sort id
+
+dump check_1 anal_spd custom 1000 dump_check_rerun_2dna_analysis.data id mol type q x y z xu yu zu ix iy iz
+dump_modify check_1 sort id
+
+restart 5000000 restart_2dna_fromdata.*.restart
+
+run 40000000   # 40 ns at 1 fs
+
+undump ddna
+undump dspd
+undump check
+
+write_restart restart_2dna_fromdata_final.restart
+
+
